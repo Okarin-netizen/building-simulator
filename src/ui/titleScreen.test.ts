@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { titleSummary } from './titleScreen';
-import { stageById, STAGES } from '../game/stages';
+import { stageById, STAGES, starStages } from '../game/stages';
 
 describe('タイトル画面', () => {
-  it('はじめての人は「はじめる」で 1-1 から', () => {
+  it('はじめての人は「はじめる」で、れんしゅうから', () => {
     const s = titleSummary({}, true, STAGES[0]);
     expect(s.primary).toBe('はじめる');
     expect(s.restart).toBe(false);
-    expect(s.where.startsWith('1-1')).toBe(true);
+    expect(STAGES[0].id).toBe('tutorial');
+    expect(s.where.startsWith('れんしゅう')).toBe(true);
     expect(s.stars).toBe(0);
-    expect(s.maxStars).toBe(STAGES.filter((x) => x.chapter !== 'challenge').length * 3);
+    // れんしゅうとチャレンジの星は、合計に入れない
+    expect(s.maxStars).toBe(starStages().length * 3);
+    expect(starStages().some((x) => x.id === 'tutorial' || x.id === 'challenge')).toBe(false);
   });
 
   it('2回目からは「つづきから」と、前のステージと星の合計を出す', () => {

@@ -363,6 +363,26 @@ export function drawDesign(
     ctx.restore();
   }
 
+  if (guide.focus) {
+    // 「この部材」：動かない点線の枠でかこむ（点滅はさせない）
+    const a = toScreen(v, guide.focus.x1, guide.focus.y1);
+    const b = toScreen(v, guide.focus.x2, guide.focus.y2);
+    const pad = memberWidth(v) + 12;
+    const x = Math.min(a.sx, b.sx) - pad;
+    const y = Math.min(a.sy, b.sy) - pad;
+    const fw = Math.abs(b.sx - a.sx) + pad * 2;
+    const fh = Math.abs(b.sy - a.sy) + pad * 2;
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#1f1f1f';
+    ctx.strokeRect(x, y, fw, fh);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f6c343';
+    ctx.strokeRect(x, y, fw, fh);
+    ctx.restore();
+  }
+
   if (pinMember !== null && design.members[pinMember]) {
     const m = design.members[pinMember];
     const p = screenOf(v, midpoint(design.nodes[m.a], design.nodes[m.b]));
@@ -374,6 +394,8 @@ export function drawDesign(
 export interface BuildGuide {
   band?: { y0: number; y1: number; label: string };
   ghost?: { x1: number; y1: number; x2: number; y2: number };
+  /** 黄色の点線の枠でかこむ部材（れんしゅうの「この部材を消そう」） */
+  focus?: { x1: number; y1: number; x2: number; y2: number };
 }
 
 /** 見直す階を、うすい黄色の帯で示す */

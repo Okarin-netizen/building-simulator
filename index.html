@@ -34,6 +34,11 @@
         <section class="order-card">
           <h2>依頼書</h2>
           <p id="request"></p>
+          <div class="conditions" id="conditions" hidden>
+            <h3>クリアの条件</h3>
+            <ul id="condition-list"></ul>
+            <p class="conditions-note">こわれた所が0・揺れが小さいと、星が増える（星3つまで）</p>
+          </div>
         </section>
 
         <section>
@@ -105,6 +110,11 @@
       </aside>
 
       <div class="stage">
+        <div class="coach" id="coach" aria-live="polite" hidden>
+          <p class="coach-head"><span class="coach-no" id="coach-no"></span><b id="coach-title"></b></p>
+          <p class="coach-text" id="coach-text"></p>
+          <button type="button" class="coach-skip" id="coach-skip">れんしゅうをとばして 1-1 へ</button>
+        </div>
         <p class="hint" id="hint" aria-live="polite"></p>
         <div class="legend-box" id="legend" aria-label="色の見方" hidden>
           <div class="scale"><span>余裕</span><span class="bar"></span><span>こわれそう</span></div>
@@ -227,8 +237,9 @@
     <div class="menu" id="howto-dialog" hidden>
       <div class="menu-card howto-card">
         <h2>遊び方</h2>
+        <p class="howto-note">はじめての人は、ステージ一覧の「れんしゅう」で、一手ずつ案内を見ながら試せます。</p>
         <ol class="howto-steps">
-          <li><b>依頼書を読む</b>　左上の依頼書に、目標の高さ・予算・地震の強さが書いてあります。</li>
+          <li><b>依頼書を読む</b>　左上の依頼書に、目標の高さ・予算・地震の強さが書いてあります。下の「クリアの条件」がそろえばクリアです。</li>
           <li><b>部材を置く</b>　方眼の<b>点から点へドラッグ</b>すると部材（ぶざい）が置けます（スマホは指でなぞる。指の上に出る丸いルーペで、点と長さを確かめよう）。地面の線につながった所が基礎（きそ）です。まちがえたら「1つ戻す」。</li>
           <li><b>あとから直す</b>　置いた部材を<b>タップ（短く触る）すると選べます</b>。選んだ部材は、材料を変えたり消したりできます。何もない所をタップすると、選ぶのをやめます。</li>
           <li><b>地震スタート！</b>　押したら、いちばん先にこわれそうな部材をタップして<b>予想</b>してから試験します。</li>
