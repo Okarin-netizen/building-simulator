@@ -98,3 +98,26 @@ export function safetyNote(ev: Evaluation): string | null {
   if (!ev.checks[2].ok) return '倒れなかったけれど、揺れ幅が大きめです。本物の建物なら、中の人や家具が危険です。';
   return null;
 }
+
+export interface Condition {
+  label: string;
+  /** true：できている / false：できていない / null：試験しないとわからない */
+  ok: boolean | null;
+}
+
+/**
+ * 依頼書の下に出す「クリアの条件」。高さと費用は組み立て中に確かめられ、倒れないかは試験でわかる。
+ * 結果カードの1つ目（クリア）と同じ決まりを、試験の前に見えるようにする。
+ */
+export function clearConditions(stage: Stage, design: Design): Condition[] {
+  const height = designHeight(design);
+  const cost = designCost(design);
+  const test = stage.wind ? `強い風（風速${stage.wind}m/s）で倒れない` : '地震で倒れない';
+  return [
+    stage.goalHeight > 0
+      ? { label: `高さ ${stage.goalHeight}m 以上`, ok: height >= stage.goalHeight }
+      : { label: 'できるだけ高く（高さが記録）', ok: null },
+    { label: `費用 ${stage.budget}万円 以内`, ok: cost <= stage.budget },
+    { label: test, ok: null },
+  ];
+}

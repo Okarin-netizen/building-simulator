@@ -1,13 +1,15 @@
-// ステージ（依頼）の定義。授業で使う第1・2章と最高タワーチャレンジ、発展の第3〜6章。
+// ステージ（依頼）の定義。最初のれんしゅう、授業で使う第1・2章と最高タワーチャレンジ、発展の第3〜6章。
 // 数値を変えたら stages.test.ts で「解ける」「工夫しないと解けない」が保たれているか確かめる。
 
 import { addMember, emptyDesign, frameDesign, type Design } from '../physics/design';
 import type { MaterialId } from '../physics/materials';
 import type { QuakeLevel, QuakeType } from '../physics/quake';
+import { TUTORIAL_ID, tutorialInitial } from './tutorial';
 
 export interface Stage {
   id: string;
-  chapter: 1 | 2 | 3 | 4 | 5 | 6 | 'challenge';
+  /** 0 は「れんしゅう」（操作を覚える。星の合計には入れない） */
+  chapter: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 'challenge';
   title: string;
   /** 依頼主からの依頼文 */
   request: string;
@@ -57,6 +59,23 @@ export function bracedTower(materials: MaterialId[], width = 4): Design {
 }
 
 export const STAGES: Stage[] = [
+  {
+    // 置く・選んで消す・試験・クリアの条件を、一手ずつ案内する（手順は tutorial.ts）。
+    // 弱い地震なので四角い枠のままでも耐える。三角形の発見は 1-1 に残す
+    id: TUTORIAL_ID,
+    chapter: 0,
+    title: '部材の置き方',
+    request: '1階建ての小屋を建てます。右の柱と、てっぺんの梁を置いて、弱い地震で試験してください。',
+    goalHeight: 3,
+    budget: 20,
+    quake: { level: 'weak', type: 'mixed' },
+    materials: ['wood'],
+    initial: tutorialInitial,
+    hint: '画面の上の「れんしゅう」の札に、次にやることが書いてあります。黄色の点線のとおりに、点から点へドラッグしよう。',
+    point: '弱い地震なら四角でも耐えた。次は強い地震だ！',
+    lesson:
+      'これで、部材を置く・選んで消す・予想して試験する・結果を見る、ができるようになりました。この小屋は四角いままでも、弱い地震には耐えました。次の 1-1 は2階建てで、強い地震が来ます。四角いままで大丈夫かな？',
+  },
   {
     id: '1-1',
     chapter: 1,
@@ -275,6 +294,7 @@ export const STAGES: Stage[] = [
 ];
 
 export const CHAPTER_NAMES: Record<string, string> = {
+  '0': 'はじめに',
   '1': '第1章 四角と三角',
   '2': '第2章 材料を選ぶ',
   '3': '発展 第3章 重さと重心',
@@ -285,7 +305,9 @@ export const CHAPTER_NAMES: Record<string, string> = {
 };
 
 /** ステージの番号の表示（例：1-2、チャレンジ） */
-export const stageLabel = (s: Stage) => (s.chapter === 'challenge' ? 'チャレンジ' : s.id);
+export const stageLabel = (s: Stage) => (s.chapter === 'challenge' ? 'チャレンジ' : s.chapter === 0 ? 'れんしゅう' : s.id);
+/** 星を集めるステージ（れんしゅうとチャレンジはのぞく） */
+export const starStages = () => STAGES.filter((s) => s.chapter !== 'challenge' && s.chapter !== 0);
 /** 番号つきの名前（例：1-2 3階建ての家） */
 export const stageFullTitle = (s: Stage) => `${stageLabel(s)} ${s.title}`;
 

@@ -13,12 +13,13 @@ import { MATERIALS, MATERIAL_IDS, type MaterialId } from './physics/materials';
 import { groundOffset, makeQuake, QUAKE_LEVELS, QUAKE_TYPES, TEST_DURATION, type QuakeLevel, type QuakeType } from './physics/quake';
 import { brokenCount, createWorld, SETTLE_TIME, step, type World } from './physics/world';
 import { distanceToSegment } from './physics/geometry';
-import { canStartTest, evaluate, safetyNote } from './game/evaluate';
+import { canStartTest, clearConditions, evaluate, safetyNote } from './game/evaluate';
 import { breakAdvice, breakFloor, judgePrediction, describeMember, type Prediction } from './game/predict';
 import { compareTries } from './game/compare';
 import { applyFrame, captureFrame, frameIndexAt, type Frame } from './game/replay';
 import { loadDesign, loadLastStage, loadLastTry, loadProgress, logAttempt, recordResult, saveDesign, saveLastStage, saveLastTry, clearAllRecords } from './game/progress';
-import { CHAPTER_NAMES, nextStage, stageById, stageFullTitle, stageLabel, STAGES, type Stage } from './game/stages';
+import { CHAPTER_NAMES, nextStage, stageById, stageFullTitle, stageLabel, STAGES, starStages, type Stage } from './game/stages';
+import { TUTORIAL_ID, tutorialStep, type TutorialStep } from './game/tutorial';
 import { $, askConfirm, closeOnBackdrop, escapeHtml, starsHtml } from './ui/dom';
 import { setupClassPanel, type LastResult } from './ui/classPanel';
 import { setupReflectionSheet } from './ui/reflectionSheet';
@@ -99,8 +100,9 @@ let guide: BuildGuide = {};
  * （自分で考える前に答えの手がかりが出てしまわないように）
  */
 let pendingHelp: { advice: string | null; guide: BuildGuide } = { advice: null, guide: {} };
-/** はじめて開いた人（1-1 で「まず押してみよう」から始める） */
+/** はじめて開いた人（れんしゅうから始める） */
 let firstVisit = false;
+const isTutorial = () => stage?.id === TUTORIAL_ID;
 
 /** こわれた瞬間に止める時間（ミリ秒） */
 const BREAK_FREEZE_MS = 300;
@@ -148,10 +150,13 @@ function openStage(s: Stage | null, fresh = false): void {
   $('request').textContent = s ? s.request : '好きな形・材料で建てて、地震の強さや揺れ方を変えて試してみよう。';
   guide = {};
   pendingHelp = { advice: null, guide: {} };
+  // 1-1 をまだ試していない人には、まず今の建物のまま試験してもらう（四角のままだとどうなるか見る）
   hint.textContent =
-    (firstVisit || fresh) && s?.id === '1-1'
-      ? 'まずはこのまま「地震スタート！」を押して、この建物がどうなるか見てみよう。'
-      : '点から点へドラッグして部材を置こう。置いた部材はタップすると、材料を変えたり消したりできます。';
+    s?.id === TUTORIAL_ID
+      ? ''
+      : (fresh || !loadProgress()['1-1']) && s?.id === '1-1'
+        ? 'まずはこのまま「地震スタート！」を押して、この建物がどうなるか見てみよう。'
+        : '点から点へドラッグして部材を置こう。置いた部材はタップすると、材料を変えたり消したりできます。';
   $('stage-tools').hidden = !s;
   // 何もない所から始まるステージでは「最初に戻す」＝全部消すなので、そう書く
   $('restart').textContent = s && s.initial().members.length === 0 ? '全部消す' : '最初に戻す';
@@ -170,6 +175,9 @@ function openStage(s: Stage | null, fresh = false): void {
   sheet.hide();
   buildMaterialButtons();
   refreshPanel();
+  // ステージを変えたら、案内を必ず出し直す（出す・しまうのどちらでも）
+  lastCoachKey = '-';
+  refreshCoach();
 }
 
 /** 画面に映す高さを、ステージの目標と建物の高さに合わせる */
@@ -216,17 +224,17 @@ function openMenu(): void {
   list.innerHTML = '';
   // 集めた星を見せて、「あと少しで全部」という目標を目の前に置く
   const starsOf = (ids: Stage[]) => ids.reduce((n, s) => n + (progress[s.id]?.stars ?? 0), 0);
-  const starStages = STAGES.filter((x) => x.chapter !== 'challenge');
-  const got = starsOf(starStages);
+  const counted = starStages();
+  const got = starsOf(counted);
   const total = document.createElement('p');
   total.className = 'menu-total';
-  total.innerHTML = `集めた星 <b>★ ${got}</b> / ${starStages.length * 3}${got === starStages.length * 3 ? '<span class="complete">ぜんぶ集めた！</span>' : ''}`;
+  total.innerHTML = `集めた星 <b>★ ${got}</b> / ${counted.length * 3}${got === counted.length * 3 ? '<span class="complete">ぜんぶ集めた！</span>' : ''}`;
   list.appendChild(total);
-  for (const chapter of ['1', '2', 'challenge', '3', '4', '5', '6']) {
+  for (const chapter of ['0', '1', '2', 'challenge', '3', '4', '5', '6']) {
     const h = document.createElement('h3');
     h.textContent = CHAPTER_NAMES[chapter];
     const inChapter = STAGES.filter((x) => String(x.chapter) === chapter);
-    if (chapter !== 'challenge') {
+    if (chapter !== 'challenge' && chapter !== '0') {
       const n = starsOf(inChapter);
       const max = inChapter.length * 3;
       const badge = document.createElement('span');
@@ -247,7 +255,11 @@ function openMenu(): void {
           ? rec?.bestHeight
             ? `記録 ${rec.bestHeight} m`
             : 'まだ記録なし'
-          : `<span class="card-stars">${starsHtml(rec?.stars ?? 0)}</span>`;
+          : s.chapter === 0
+            ? rec?.stars
+              ? 'クリア'
+              : 'はじめての人はここから'
+            : `<span class="card-stars">${starsHtml(rec?.stars ?? 0)}</span>`;
       b.innerHTML = `<span class="no">${stageLabel(s)}</span><br>${escapeHtml(s.title)}<br>${sub}`;
       b.addEventListener('click', () => openStage(s));
       cards.appendChild(b);
@@ -418,6 +430,7 @@ function refreshPanel(): void {
   $('stat-cost').textContent = String(cost);
   $('stat-budget').textContent = stage ? ` / ${stage.budget}万円` : ' 万円';
   $('cost-line').classList.toggle('over', !!stage && cost > stage.budget);
+  refreshConditions();
   // チャレンジでは、星3つのままの自己ベストをいつも見せる（目の前の目標）
   const bestLine = $('best-line');
   const isChallenge = stage?.chapter === 'challenge';
@@ -429,10 +442,69 @@ function refreshPanel(): void {
   }
 }
 
+/** 依頼書の下の「クリアの条件」。高さ・費用は今の建物で ✓／✕ を付ける */
+let lastConditionsKey = '';
+function refreshConditions(): void {
+  const box = $('conditions');
+  const items = stage ? clearConditions(stage, design) : [];
+  const key = JSON.stringify(items);
+  if (key === lastConditionsKey) return;
+  lastConditionsKey = key;
+  box.hidden = !stage;
+  $('condition-list').innerHTML = items
+    .map((c) => `<li class="${c.ok === true ? 'ok' : c.ok === false ? 'ng' : ''}">${escapeHtml(c.label)}</li>`)
+    .join('');
+}
+
+// ---------- れんしゅうの案内 ----------
+
+const coach = $<HTMLDivElement>('coach');
+let lastCoachKey = '';
+/** いまのれんしゅうの手順（れんしゅう以外では null） */
+let coachStep: TutorialStep | null = null;
+/** 結果が出たとき、クリアしたか（れんしゅうの最後の案内に使う） */
+let lastCleared = false;
+
+/** れんしゅうの「次にやること」を出す。変わったときだけ書きかえる（毎コマ呼ぶ） */
+function refreshCoach(): void {
+  coachStep = isTutorial()
+    ? tutorialStep({ design, phase, selected: selectedMember !== null, cleared: lastCleared, budget: stage!.budget })
+    : null;
+  // スロー再生中は、上の再生バーと重なるので案内をしまう
+  const show = !!coachStep && phase !== 'replay';
+  const key = show && coachStep ? `${coachStep.no}|${coachStep.title}|${coachStep.text}|${phase}` : '';
+  if (key === lastCoachKey) return;
+  lastCoachKey = key;
+  coach.hidden = !show;
+  stageBox.classList.toggle('coaching', show);
+  if (!show || !coachStep) return;
+  $('coach-no').textContent = `れんしゅう ${coachStep.no}/${coachStep.total}`;
+  $('coach-title').textContent = coachStep.title;
+  $('coach-text').textContent = coachStep.text;
+  $('coach-skip').hidden = phase !== 'build';
+  stageBox.style.setProperty('--coach-h', `${coach.offsetHeight}px`);
+}
+
+/** 組み立て画面に出す手助け：れんしゅうの点線・枠と、ヒントで出した点線・帯 */
+function buildGuide(): BuildGuide {
+  if (!coachStep) return guide;
+  return { ...guide, ghost: coachStep.ghost ?? guide.ghost, focus: coachStep.focus };
+}
+
+$('coach-skip').addEventListener('click', () => {
+  const first = stageById('1-1');
+  if (first) openStage(first);
+});
+
 // ---------- 予想 ----------
 
 function startPredict(): void {
   if (phase !== 'build') return;
+  // れんしゅうでは、置く・消すを終えてから試験する（一手ずつ覚える）
+  if (coachStep && !coachStep.ready) {
+    hint.textContent = `先に、上の札の「${coachStep.title}」をやってみよう。`;
+    return;
+  }
   const can = canStartTest(stage, design);
   if (!can.ok) {
     hint.textContent = can.reason!;
@@ -524,6 +596,7 @@ function showResult(w: World): void {
   phase = 'result';
   refreshPanel();
   const ev = evaluate(stage, design, w);
+  lastCleared = ev.cleared;
   const judge = judgePrediction(design, prediction ?? { kind: 'none' }, w.firstBreak);
   const isChallenge = stage?.chapter === 'challenge';
   const cost = designCost(design);
@@ -584,7 +657,8 @@ function showResult(w: World): void {
     const ask = stage ? '自分で考えてもわからないときは、組み立て画面の「ヒント」を押そう。' : '';
     html += `<div class="lesson"><strong>見直そう</strong>${partly}スロー再生で、最初にこわれた所（黄色の輪）を確かめよう。${ask}</div>`;
   }
-  const canSend = lastResult !== null && classPanel.classForm() !== null;
+  // れんしゅうの結果はクラスに送らない
+  const canSend = lastResult !== null && classPanel.classForm() !== null && !isTutorial();
   const canRank = isChallenge && !!classPanel.classForm()?.ranking;
   html += `<div class="buttons">${canSend ? '<button type="button" data-act="send">クラスに送る</button>' : ''}${canRank ? '<button type="button" data-act="ranking">ランキングを見る</button>' : ''}<button type="button" data-act="replay">スロー再生で見る</button>`;
   // チャレンジでは、次の章（発展）へ進まず、同じタワーを改良するのを主なボタンにする
@@ -1037,9 +1111,12 @@ canvas.addEventListener('pointerup', (e) => {
       refreshPanel();
       fitView();
       const over = stage && designCost(design) > stage.budget;
+      // れんしゅうでは、次にやることは上の札に出すので、ここでは書かない
       hint.textContent = over
         ? '予算オーバーです。部材を減らすか、安い材料にしよう。'
-        : `部材を置きました。続けて置くか、「${startLabel()}」で試験しよう。`;
+        : isTutorial()
+          ? ''
+          : `部材を置きました。続けて置くか、「${startLabel()}」で試験しよう。`;
     } else if (dragStart.x !== dragEnd.x || dragStart.y !== dragEnd.y) {
       hint.textContent = `部材の長さは ${MAX_MEMBER_LENGTH} m までです。`;
     }
@@ -1215,7 +1292,7 @@ function frame(now: number): void {
         : null;
     const pin = phase === 'predict' && prediction?.kind === 'member' ? prediction.index : null;
     const placed = placedFx ? { indices: placedFx.indices, t: (now - placedFx.at) / PLACED_FX_MS } : null;
-    drawDesign(ctx, viewport, cssWidth, cssHeight, design, preview, hoverMember, goalHeight(), pin, phase === 'build' ? selectedMember : null, placed, phase === 'build' ? guide : {});
+    drawDesign(ctx, viewport, cssWidth, cssHeight, design, preview, hoverMember, goalHeight(), pin, phase === 'build' ? selectedMember : null, placed, phase === 'build' ? buildGuide() : {});
     if (erasedFx) drawErased(ctx, viewport, erasedFx.segments, (now - erasedFx.at) / ERASED_FX_MS);
     if (aim) {
       // 指の下にかくれた所を、指からはなれたルーペに映す
@@ -1229,6 +1306,7 @@ function frame(now: number): void {
     }
   }
   stageBox.classList.toggle('aiming', !!aim);
+  refreshCoach();
   requestAnimationFrame(frame);
 }
 
@@ -1247,7 +1325,7 @@ function buildViewChanged(now: number): boolean {
   if (erasedFx && now - erasedFx.at > ERASED_FX_MS) erasedFx = null;
   const key = JSON.stringify([
     placedFx || erasedFx ? now : null,
-    guide,
+    buildGuide(),
     phase, design, dragStart, dragEnd, hoverMember, selectedMember, prediction, aim, material, tool,
     canvas.width, canvas.height, viewMaxY, goalHeight(),
   ]);
@@ -1322,15 +1400,20 @@ resize();
 classPanel.loadClassLinkFromUrl();
 classPanel.refreshClassStatus();
 const lastId = loadLastStage();
-// はじめて開いた人には説明の窓を出さず、1-1 の「まず押してみよう」から始める（遊び方はボタンでいつでも開ける）
+// はじめて開いた人には説明の窓を出さず、れんしゅう（一手ずつ案内）から始める（遊び方はボタンでいつでも開ける）
 firstVisit = !lastId;
+const tutorialStage = stageById(TUTORIAL_ID)!;
 if (lastId === FREE_ID) openStage(null);
-else openStage(stageById(lastId ?? '') ?? STAGES[0]);
+else openStage(stageById(lastId ?? '') ?? tutorialStage);
 // まずタイトル画面。後ろではもう、はじめて＝1-1、2回目から＝前のステージが開いているので、ボタン1つで遊べる
 const titleScreen = setupTitleScreen({
   onStart: () => {},
-  // 記録（星など）は残したまま、1-1 を最初の形から
-  onRestart: () => openStage(STAGES[0], true),
+  // 記録（星など）は残したまま、れんしゅうを最初の形から。続く 1-1 も最初の形にもどしておく
+  onRestart: () => {
+    const first = stageById('1-1');
+    if (first) saveDesign(first.id, first.initial());
+    openStage(tutorialStage, true);
+  },
   onStageSelect: openMenu,
   onHowto: () => openHowto(),
 });
