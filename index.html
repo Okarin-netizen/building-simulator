@@ -37,30 +37,27 @@
           <div class="conditions" id="conditions" hidden>
             <h3>クリアの条件</h3>
             <ul id="condition-list"></ul>
-            <p class="conditions-note">こわれた所が0・揺れが小さいと、星が増える（星3つまで）</p>
+            <p class="conditions-note">こわれた所0・揺れが小さいと星が増える</p>
           </div>
         </section>
 
-        <section>
-          <h2>材料</h2>
-          <div class="materials" id="materials"></div>
-        </section>
-
-        <section>
+        <section class="tools">
           <h2>道具</h2>
           <div class="buttons">
             <button type="button" class="tool active" data-tool="place" id="tool-place" hidden>部材を置く</button>
             <button type="button" id="undo">1つ戻す</button>
             <button type="button" class="tool" data-tool="load" id="tool-load" hidden>機械を置く</button>
             <button type="button" id="toggle-iso" hidden>免震ゴムを入れる</button>
+            <div class="stage-tools" id="stage-tools">
+              <button type="button" id="show-hint">ヒント</button>
+              <button type="button" id="restart">最初に戻す</button>
+            </div>
           </div>
         </section>
 
-        <section id="stage-tools">
-          <div class="buttons">
-            <button type="button" id="show-hint">ヒント</button>
-            <button type="button" id="restart">最初に戻す</button>
-          </div>
+        <section>
+          <h2>材料<span class="mat-count" id="mat-count"></span></h2>
+          <div class="materials" id="materials"></div>
         </section>
 
         <section id="samples">
@@ -90,10 +87,9 @@
 
         <!-- 試験のボタンは、パネルをスクロールしなくても見えるよう下に固定する -->
         <div class="panel-go">
-          <p class="best-line" id="best-line" hidden></p>
           <section class="stats">
             <div class="stat">
-              <span class="stat-label">高さ</span>
+              <span class="stat-label" id="stat-height-label">高さ</span>
               <span class="stat-value"><strong id="stat-height">0</strong><small id="stat-goal"></small></span>
             </div>
             <div class="stat" id="cost-line">
@@ -239,11 +235,11 @@
         <h2>遊び方</h2>
         <p class="howto-note">はじめての人は、ステージ一覧の「れんしゅう」で、一手ずつ案内を見ながら試せます。</p>
         <ol class="howto-steps">
-          <li><b>依頼書を読む</b>　左上の依頼書に、目標の高さ・予算・地震の強さが書いてあります。下の「クリアの条件」がそろえばクリアです。</li>
-          <li><b>部材を置く</b>　方眼の<b>点から点へドラッグ</b>すると部材（ぶざい）が置けます（スマホは指でなぞる。指の上に出る丸いルーペで、点と長さを確かめよう）。地面の線につながった所が基礎（きそ）です。まちがえたら「1つ戻す」。</li>
-          <li><b>あとから直す</b>　置いた部材を<b>タップ（短く触る）すると選べます</b>。選んだ部材は、材料を変えたり消したりできます。何もない所をタップすると、選ぶのをやめます。</li>
-          <li><b>地震スタート！</b>　押したら、いちばん先にこわれそうな部材をタップして<b>予想</b>してから試験します。</li>
-          <li><b>結果を見て直す</b>　「スロー再生で見る」で、最初にこわれた所（黄色の輪）を確かめて、作り直そう。星3つを目指そう。</li>
+          <li><b>依頼書を読む</b>左上の依頼書に、目標の高さ・予算・地震の強さが書いてあります。下の「クリアの条件」がそろえばクリアです。</li>
+          <li><b>部材を置く</b>方眼の点から点へドラッグすると部材（ぶざい）が置けます（スマホは指でなぞる。指の上に出る丸いルーペで、点と長さを確かめよう）。地面の線につながった所が基礎（きそ）です。まちがえたら「1つ戻す」。</li>
+          <li><b>あとから直す</b>置いた部材をタップ（短く触る）すると選べます。選んだ部材は、材料を変えたり消したりできます。何もない所をタップすると、選ぶのをやめます。</li>
+          <li><b>地震スタート！</b>押したら、いちばん先にこわれそうな部材をタップして予想してから試験します。</li>
+          <li><b>結果を見て直す</b>「スロー再生で見る」で、最初にこわれた所（黄色の輪）を確かめて、作り直そう。星3つを目指そう。</li>
         </ol>
         <h3>ことば</h3>
         <dl class="glossary">

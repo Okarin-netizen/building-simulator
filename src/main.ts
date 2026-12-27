@@ -164,8 +164,8 @@ function openStage(s: Stage | null, fresh = false): void {
   $('quake-choice').hidden = !!s;
   $('quake-fixed').textContent = s
     ? s.wind
-      ? `この依頼の試験：強い風（風速${s.wind}m/s、突風まじり）`
-      : `この依頼の地震：${QUAKE_LEVELS[s.quake.level].name}・${QUAKE_TYPES[s.quake.type].name}`
+      ? `強い風（風速${s.wind}m/s、突風まじり）`
+      : `強さ　${QUAKE_LEVELS[s.quake.level].name}\n揺れ方　${QUAKE_TYPES[s.quake.type].name}`
     : '';
   $('test-title').textContent = s?.wind ? '風の試験' : '地震';
 
@@ -287,6 +287,9 @@ closeOnBackdrop(menu);
 
 function buildMaterialButtons(): void {
   materialBox.innerHTML = '';
+  // いくつの中から選べるかを見出しに書く（Chromebookでは全部が一度に見えないことがあるため）
+  const count = allowedMaterials().length;
+  $('mat-count').textContent = count > 1 ? `${count}種類から選ぶ` : '';
   for (const id of allowedMaterials()) {
     const m = MATERIALS[id];
     const b = document.createElement('button');
@@ -388,6 +391,16 @@ soundCheck.addEventListener('change', () => {
 $('undo').addEventListener('click', undo);
 resetBtn.addEventListener('click', backToBuild);
 
+/** 左の欄が下へスクロールできるときだけ、「下にまだ続きがあります」の目印を出す */
+const panelEl = document.querySelector<HTMLElement>('.panel')!;
+const panelGo = document.querySelector<HTMLElement>('.panel-go')!;
+function refreshMoreCue(): void {
+  const more = panelEl.scrollHeight - panelEl.clientHeight - panelEl.scrollTop > 8;
+  if (panelGo.classList.contains('more') !== more) panelGo.classList.toggle('more', more);
+}
+panelEl.addEventListener('scroll', refreshMoreCue, { passive: true });
+new ResizeObserver(refreshMoreCue).observe(panelEl);
+
 function refreshPanel(): void {
   const running = phase !== 'build';
   materialBox.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
@@ -426,20 +439,22 @@ function refreshPanel(): void {
   const height = designHeight(design);
   const cost = designCost(design);
   $('stat-height').textContent = String(height);
-  $('stat-goal').textContent = stage && stage.goalHeight > 0 ? ` / ${stage.goalHeight}m` : ' m';
+  // チャレンジでは、星3つのままの自己ベストを「今の高さ / 自己ベスト」の形でいつも見せる（目の前の目標）
+  const isChallenge = stage?.chapter === 'challenge';
+  const best3 = isChallenge ? loadProgress()[stage!.id]?.best3 : undefined;
+  $('stat-height-label').textContent = isChallenge ? '高さ・★3ベスト' : '高さ';
+  $('stat-goal').textContent = isChallenge
+    ? best3
+      ? ` / ${best3}m`
+      : ' / まだなし'
+    : stage && stage.goalHeight > 0
+      ? ` / ${stage.goalHeight}m`
+      : ' m';
   $('stat-cost').textContent = String(cost);
   $('stat-budget').textContent = stage ? ` / ${stage.budget}万円` : ' 万円';
   $('cost-line').classList.toggle('over', !!stage && cost > stage.budget);
   refreshConditions();
-  // チャレンジでは、星3つのままの自己ベストをいつも見せる（目の前の目標）
-  const bestLine = $('best-line');
-  const isChallenge = stage?.chapter === 'challenge';
-  if (bestLine.hidden !== !isChallenge) bestLine.hidden = !isChallenge;
-  if (isChallenge) {
-    const best3 = loadProgress()[stage!.id]?.best3;
-    const text = best3 ? `自己ベスト（星3つ）：${best3} m` : '自己ベスト（星3つ）：まだなし';
-    if (bestLine.textContent !== text) bestLine.textContent = text;
-  }
+  refreshMoreCue();
 }
 
 /** 依頼書の下の「クリアの条件」。高さ・費用は今の建物で ✓／✕ を付ける */
@@ -641,7 +656,7 @@ function showResult(w: World): void {
   saveLastTry(designId(), summary);
   if (diffs.length > 0)
     html += `<p class="compare"><strong>前回とくらべて</strong>${diffs.map((d) => `<span class="${d.better === true ? 'up' : d.better === false ? 'down' : ''}">${escapeHtml(d.text)}</span>`).join('')}</p>`;
-  html += `<div class="answer ${judge.verdict}"><span class="verdict">${VERDICT_LABEL[judge.verdict]}</span><div><strong>予想の答え合わせ</strong><br>${escapeHtml(judge.message)}<br><small>予想：${escapeHtml(judge.predicted)}　／　結果：${escapeHtml(judge.actual)}</small></div></div>`;
+  html += `<div class="answer ${judge.verdict}"><span class="verdict">${VERDICT_LABEL[judge.verdict]}</span><div><strong>予想の答え合わせ</strong><br>${escapeHtml(judge.message)}<br><small>予想　${escapeHtml(judge.predicted)}<br>結果　${escapeHtml(judge.actual)}</small></div></div>`;
   const note = isChallenge ? safetyNote(ev) : null;
   const rankNote = note && classPanel.classForm()?.ranking ? 'クラスランキングは、星3つのままの高さで並びます。' : '';
   if (note) html += `<p class="safety-note">${escapeHtml(note)}${rankNote ? `<br>${escapeHtml(rankNote)}` : ''}</p>`;
