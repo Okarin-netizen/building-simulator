@@ -426,20 +426,21 @@ function refreshPanel(): void {
   const height = designHeight(design);
   const cost = designCost(design);
   $('stat-height').textContent = String(height);
-  $('stat-goal').textContent = stage && stage.goalHeight > 0 ? ` / ${stage.goalHeight}m` : ' m';
+  // チャレンジでは、星3つのままの自己ベストを「今の高さ / 自己ベスト」の形でいつも見せる（目の前の目標）
+  const isChallenge = stage?.chapter === 'challenge';
+  const best3 = isChallenge ? loadProgress()[stage!.id]?.best3 : undefined;
+  $('stat-height-label').textContent = isChallenge ? '高さ・★3ベスト' : '高さ';
+  $('stat-goal').textContent = isChallenge
+    ? best3
+      ? ` / ${best3}m`
+      : ' / まだなし'
+    : stage && stage.goalHeight > 0
+      ? ` / ${stage.goalHeight}m`
+      : ' m';
   $('stat-cost').textContent = String(cost);
   $('stat-budget').textContent = stage ? ` / ${stage.budget}万円` : ' 万円';
   $('cost-line').classList.toggle('over', !!stage && cost > stage.budget);
   refreshConditions();
-  // チャレンジでは、星3つのままの自己ベストをいつも見せる（目の前の目標）
-  const bestLine = $('best-line');
-  const isChallenge = stage?.chapter === 'challenge';
-  if (bestLine.hidden !== !isChallenge) bestLine.hidden = !isChallenge;
-  if (isChallenge) {
-    const best3 = loadProgress()[stage!.id]?.best3;
-    const text = best3 ? `自己ベスト（星3つ）：${best3} m` : '自己ベスト（星3つ）：まだなし';
-    if (bestLine.textContent !== text) bestLine.textContent = text;
-  }
 }
 
 /** 依頼書の下の「クリアの条件」。高さ・費用は今の建物で ✓／✕ を付ける */

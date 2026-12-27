@@ -2016,21 +2016,6 @@ canvas {
 }
 
 /* チャレンジの自己ベスト（星3つ） */
-.best-line {
-  margin: 0 0 6px;
-  padding: 4px 10px;
-  background: var(--ink);
-  color: var(--yellow);
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 14px;
-  text-align: center;
-}
-
-.best-line[hidden] {
-  display: none;
-}
-
 /* 結果カード：前回とくらべて */
 .result .compare {
   display: flex;
