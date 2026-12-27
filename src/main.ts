@@ -287,6 +287,9 @@ closeOnBackdrop(menu);
 
 function buildMaterialButtons(): void {
   materialBox.innerHTML = '';
+  // いくつの中から選べるかを見出しに書く（Chromebookでは全部が一度に見えないことがあるため）
+  const count = allowedMaterials().length;
+  $('mat-count').textContent = count > 1 ? `${count}種類から選ぶ` : '';
   for (const id of allowedMaterials()) {
     const m = MATERIALS[id];
     const b = document.createElement('button');
@@ -388,6 +391,16 @@ soundCheck.addEventListener('change', () => {
 $('undo').addEventListener('click', undo);
 resetBtn.addEventListener('click', backToBuild);
 
+/** 左の欄が下へスクロールできるときだけ、「下にまだ続きがあります」の目印を出す */
+const panelEl = document.querySelector<HTMLElement>('.panel')!;
+const panelGo = document.querySelector<HTMLElement>('.panel-go')!;
+function refreshMoreCue(): void {
+  const more = panelEl.scrollHeight - panelEl.clientHeight - panelEl.scrollTop > 8;
+  if (panelGo.classList.contains('more') !== more) panelGo.classList.toggle('more', more);
+}
+panelEl.addEventListener('scroll', refreshMoreCue, { passive: true });
+new ResizeObserver(refreshMoreCue).observe(panelEl);
+
 function refreshPanel(): void {
   const running = phase !== 'build';
   materialBox.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
@@ -441,6 +454,7 @@ function refreshPanel(): void {
   $('stat-budget').textContent = stage ? ` / ${stage.budget}万円` : ' 万円';
   $('cost-line').classList.toggle('over', !!stage && cost > stage.budget);
   refreshConditions();
+  refreshMoreCue();
 }
 
 /** 依頼書の下の「クリアの条件」。高さ・費用は今の建物で ✓／✕ を付ける */

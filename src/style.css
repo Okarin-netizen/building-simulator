@@ -192,7 +192,7 @@ button.go:active:not(:disabled) {
   border-right: 3px solid var(--ink);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 /* 「ヒント・最初に戻す」は「1つ戻す」と同じ列に並べ、左の欄の高さを節約する */
@@ -235,6 +235,12 @@ button.go:active:not(:disabled) {
   line-height: 1.6;
 }
 
+.mat-count {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+
 .materials {
   display: flex;
   flex-direction: column;
@@ -245,8 +251,9 @@ button.go:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
+  gap: 1px;
   min-height: 46px;
+  padding: 5px 12px;
   border-color: var(--line);
   font-size: 15px;
   text-align: left;
@@ -269,6 +276,11 @@ button.go:active:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
   color: var(--quiet);
+}
+
+/* 材料のよさの一言は、選んでいる材料だけに出す（3つの材料が縦に収まるように） */
+.materials button:not(.active) .merit {
+  display: none;
 }
 
 .materials button.active .merit {
@@ -417,6 +429,7 @@ canvas {
 
 .panel-go {
   /* パネルをスクロールしても、試験のボタンはいつも見えるようにする */
+  --more-h: 0px;
   position: sticky;
   bottom: -14px;
   margin: auto -16px -14px;
@@ -428,6 +441,21 @@ canvas {
 
 .panel-go .stats {
   margin-bottom: 8px;
+}
+
+/* 上の欄に、まだ下へ続きがあるときの目印（スクロールで見られる） */
+.panel-go.more::before {
+  content: '▼ 下に続きがあります（スクロール）';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  padding: 14px 16px 3px;
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff 55%);
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .panel-go .stat {
