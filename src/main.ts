@@ -641,7 +641,7 @@ function showResult(w: World): void {
   saveLastTry(designId(), summary);
   if (diffs.length > 0)
     html += `<p class="compare"><strong>前回とくらべて</strong>${diffs.map((d) => `<span class="${d.better === true ? 'up' : d.better === false ? 'down' : ''}">${escapeHtml(d.text)}</span>`).join('')}</p>`;
-  html += `<div class="answer ${judge.verdict}"><span class="verdict">${VERDICT_LABEL[judge.verdict]}</span><div><strong>予想の答え合わせ</strong><br>${escapeHtml(judge.message)}<br><small>予想：${escapeHtml(judge.predicted)}　／　結果：${escapeHtml(judge.actual)}</small></div></div>`;
+  html += `<div class="answer ${judge.verdict}"><span class="verdict">${VERDICT_LABEL[judge.verdict]}</span><div><strong>予想の答え合わせ</strong><br>${escapeHtml(judge.message)}<br><small>予想　${escapeHtml(judge.predicted)}<br>結果　${escapeHtml(judge.actual)}</small></div></div>`;
   const note = isChallenge ? safetyNote(ev) : null;
   const rankNote = note && classPanel.classForm()?.ranking ? 'クラスランキングは、星3つのままの高さで並びます。' : '';
   if (note) html += `<p class="safety-note">${escapeHtml(note)}${rankNote ? `<br>${escapeHtml(rankNote)}` : ''}</p>`;

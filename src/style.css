@@ -20,6 +20,12 @@
   box-sizing: border-box;
 }
 
+/* 最後の行に1〜2文字だけ残る折り返しを避ける（対応ブラウザ） */
+p,
+li {
+  text-wrap: pretty;
+}
+
 html,
 body {
   margin: 0;
@@ -189,6 +195,19 @@ button.go:active:not(:disabled) {
   gap: 14px;
 }
 
+/* 「ヒント・最初に戻す」は「1つ戻す」と同じ列に並べ、左の欄の高さを節約する */
+.stage-tools {
+  display: contents;
+}
+
+.stage-tools[hidden] {
+  display: none;
+}
+
+.tools .buttons button {
+  padding: 6px 10px;
+}
+
 .panel section[hidden] {
   display: none;
 }
@@ -256,8 +275,13 @@ button.go:active:not(:disabled) {
   color: var(--ink);
 }
 
+.materials .traits {
+  word-spacing: 0.4em;
+}
+
+/* 空の星：白地でも黄色地でも「ある」と分かる濃さに */
 .materials .traits .off {
-  color: var(--line);
+  color: rgba(31, 31, 31, 0.28);
 }
 
 .materials button.active .traits {
