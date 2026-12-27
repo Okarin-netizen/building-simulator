@@ -71,18 +71,17 @@ function drawBackground(ctx: CanvasRenderingContext2D, v: Viewport, w: number, h
   ctx.fillStyle = '#dfeef7';
   ctx.fillRect(0, 0, w, h);
 
-  // 1m ごとの方眼（5m ごとに少し濃く）
-  const gridColor = (meters: number) => (meters % 5 === 0 ? '#bcd3e3' : '#cfe1ec');
+  // 1m ごとの方眼。置ける点は点で示すので、線はごく薄くして背景に下げる
   ctx.lineWidth = 1;
   for (let x = Math.ceil(VIEW.minX); x <= VIEW.maxX; x++) {
     const { sx } = toScreen(v, x, 0);
-    ctx.strokeStyle = gridColor(x);
+    ctx.strokeStyle = '#d5e6f0';
     strokeLine(ctx, { sx, sy: 0 }, { sx, sy: v.groundY });
   }
   for (let y = 1; y <= v.maxY; y++) {
     const { sy } = toScreen(v, 0, y);
     // 1階分（3m）ごとに線を濃くし、高さを書く
-    ctx.strokeStyle = y % 3 === 0 ? '#bcd3e3' : '#cfe1ec';
+    ctx.strokeStyle = y % 3 === 0 ? '#b6cfe0' : '#d5e6f0';
     strokeLine(ctx, { sx: 0, sy }, { sx: w, sy });
     if (y % 3 === 0) {
       ctx.fillStyle = '#5a6b78';
@@ -204,7 +203,7 @@ function drawBreakRing(ctx: CanvasRenderingContext2D, sx: number, sy: number, pu
   ctx.restore();
 }
 
-export const PREDICT_COLOR = '#e8452c';
+export const PREDICT_COLOR = '#c4361d';
 
 /** 重いもの（機械など）を、床の上に箱で描く */
 function drawLoad(ctx: CanvasRenderingContext2D, v: Viewport, points: { x: number; y: number }[], label: string): void {

@@ -8,7 +8,7 @@
   --line: #d8d0c0;
   --yellow: #f6c343;
   --yellow-soft: #fff6d8;
-  --red: #e8452c;
+  --red: #c4361d; /* 文字にも使える濃さ（クリーム地・白地で4.5:1以上） */
   --green: #2e7d4a;
   --star: #f2a900;
   --display: 'Dela Gothic One', 'Hiragino Sans', sans-serif;
@@ -147,6 +147,15 @@ button.go {
   font-size: 19px;
   box-shadow: 0 5px 0 var(--ink);
   margin-bottom: 5px;
+}
+
+/* 押せないときは灰色にする（赤を薄めると白い文字が読めなくなる） */
+button.go:disabled {
+  opacity: 1;
+  background: var(--line);
+  border-color: var(--quiet);
+  color: var(--quiet);
+  box-shadow: 0 5px 0 var(--quiet);
 }
 
 button.go:active:not(:disabled) {
@@ -341,7 +350,9 @@ label.check {
 
 .quake-fixed {
   font-size: 14px;
+  line-height: 1.6;
   margin: 0 0 6px;
+  white-space: pre-line;
 }
 
 .quake-fixed:empty {
@@ -616,7 +627,7 @@ canvas {
 }
 
 .conditions-note {
-  font-size: 11px !important;
+  font-size: 12px !important;
   color: var(--quiet);
 }
 
@@ -1814,6 +1825,14 @@ canvas {
   width: min(720px, 100%);
 }
 
+/* リンクはブラウザの青ではなく、文字の色＋下線にそろえる */
+.about-card a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--yellow);
+  text-underline-offset: 3px;
+}
+
 .about-lead {
   margin: 0 0 4px;
   font-size: 15px;
@@ -1866,7 +1885,7 @@ canvas {
 
 .about-text pre {
   white-space: pre-wrap;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   background: var(--yellow-soft);
   border: 1px solid var(--line);
@@ -1888,7 +1907,12 @@ canvas {
 }
 
 .howto-steps li {
-  margin-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+/* 手順の名前を1行目に出し、説明はその下に置く（強調は手順の名前だけ） */
+.howto-steps li > b:first-child {
+  display: block;
 }
 
 .glossary {
@@ -1905,6 +1929,11 @@ canvas {
 
 .glossary dd {
   margin: 0;
+}
+
+/* 冒頭の注記と手順の間をあける */
+.howto-note + .howto-steps {
+  margin-top: 14px;
 }
 
 /* 遊び方の下の小さな注記 */

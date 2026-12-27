@@ -164,8 +164,8 @@ function openStage(s: Stage | null, fresh = false): void {
   $('quake-choice').hidden = !!s;
   $('quake-fixed').textContent = s
     ? s.wind
-      ? `この依頼の試験：強い風（風速${s.wind}m/s、突風まじり）`
-      : `この依頼の地震：${QUAKE_LEVELS[s.quake.level].name}・${QUAKE_TYPES[s.quake.type].name}`
+      ? `強い風（風速${s.wind}m/s、突風まじり）`
+      : `強さ　${QUAKE_LEVELS[s.quake.level].name}\n揺れ方　${QUAKE_TYPES[s.quake.type].name}`
     : '';
   $('test-title').textContent = s?.wind ? '風の試験' : '地震';
 
